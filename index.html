@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automation Control Center</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Fixed Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-cpu-fill text-primary fs-3"></i>
+        <div>
+          <div class="fw-bold">Automation</div>
+          <small class="text-secondary">Control Center</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <i class="bi bi-speedometer2"></i><span>01 - Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="robots">
+          <i class="bi bi-robot"></i><span>02 - Robot Management</span>
+        </button>
+        <button class="nav-item" data-view="executions">
+          <i class="bi bi-clock-history"></i><span>03 - Execution History</span>
+        </button>
+        <button class="nav-item" data-view="incidents">
+          <i class="bi bi-exclamation-triangle"></i><span>04 - Incident Management</span>
+        </button>
+        <button class="nav-item" data-view="sla">
+          <i class="bi bi-graph-up-arrow"></i><span>05 - Performance & SLA</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <i class="bi bi-gear"></i><span>06 - Settings & Backup</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle-btn" class="btn btn-outline-secondary btn-sm w-100">
+          <i class="bi bi-moon-stars"></i> <span>מצב תצוגה</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- 01: DASHBOARD -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h2 class="h4 mb-0">לוח בקרה ראשי (Dashboard)</h2>
+          <span class="badge text-bg-secondary" id="offline-badge">Client-Side • IndexedDB</span>
+        </div>
+
+        <!-- 6 KPI Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Total Robots</div><div class="kpi-val" id="kpi-total-robots">0</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Successful Runs</div><div class="kpi-val text-success" id="kpi-success-runs">0</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Failed Runs</div><div class="kpi-val text-danger" id="kpi-failed-runs">0</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Success Rate</div><div class="kpi-val text-info" id="kpi-success-rate">0%</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Average Duration</div><div class="kpi-val" id="kpi-avg-duration">0s</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Active Incidents</div><div class="kpi-val text-warning" id="kpi-active-incidents">0</div></div></div>
+        </div>
+
+        <!-- 4 Charts -->
+        <div class="row g-3 mb-4">
+          <div class="col-lg-6"><div class="panel-card"><h6>הצלחות מול כישלונות לפי ימים</h6><canvas id="chart-daily"></canvas></div></div>
+          <div class="col-lg-6"><div class="panel-card"><h6>מגמת ביצועים לאורך זמן (%)</h6><canvas id="chart-trend"></canvas></div></div>
+          <div class="col-lg-6"><div class="panel-card"><h6>התפלגות תקלות לפי רובוט</h6><canvas id="chart-incidents-robot"></canvas></div></div>
+          <div class="col-lg-6"><div class="panel-card"><h6>זמני ריצה ממוצעים (שניות)</h6><canvas id="chart-avg-duration"></canvas></div></div>
+        </div>
+
+        <!-- Recent Alerts -->
+        <div class="panel-card">
+          <h6>התראות ואירועים אחרונים</h6>
+          <div id="alerts-list" class="list-group list-group-flush mt-2"></div>
+        </div>
+      </section>
+
+      <!-- 02: ROBOT MANAGEMENT -->
+      <section id="view-robots" class="view-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 mb-0">ניהול רובוטים (Robot Management)</h2>
+          <button class="btn btn-primary btn-sm" id="add-robot-btn"><i class="bi bi-plus-lg"></i> הוסף רובוט</button>
+        </div>
+
+        <div class="panel-card mb-3">
+          <div class="row g-2">
+            <div class="col-md-4"><input type="text" id="robot-filter-search" class="form-control form-control-sm" placeholder="חיפוש לפי שם או תיאור..." /></div>
+            <div class="col-md-3">
+              <select id="robot-filter-platform" class="form-select form-select-sm">
+                <option value="">כל הפלטפורמות</option>
+                <option value="UiPath">UiPath</option>
+                <option value="Oxygen">Oxygen</option>
+                <option value="Other">אחר</option>
+              </select>
+            </div>
+            <div class="col-md-3"><input type="text" id="robot-filter-dept" class="form-control form-control-sm" placeholder="סינון לפי מחלקה..." /></div>
+            <div class="col-md-2">
+              <select id="robot-filter-status" class="form-select form-select-sm">
+                <option value="">כל הסטטוסים</option>
+                <option value="active">פעיל</option>
+                <option value="inactive">לא פעיל</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ID</th><th>שם רובוט</th><th>מחלקה</th><th>פלטפורמה</th><th>תדירות</th><th>זמן צפוי (ש')</th><th>יעד SLA</th><th>סטטוס</th><th>פעולות</th>
+              </tr>
+            </thead>
+            <tbody id="robots-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 03: EXECUTION HISTORY -->
+      <section id="view-executions" class="view-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 mb-0">היסטוריית הרצות (Execution History)</h2>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-success btn-sm" id="export-csv-btn"><i class="bi bi-filetype-csv"></i> ייצוא CSV</button>
+            <button class="btn btn-primary btn-sm" id="add-exec-btn"><i class="bi bi-plus-lg"></i> הזן הרצה</button>
+          </div>
+        </div>
+
+        <div class="panel-card mb-3">
+          <div class="row g-2">
+            <div class="col-md-3"><input type="text" id="exec-filter-search" class="form-control form-control-sm" placeholder="חיפוש טקסט חופשי / שגיאה..." /></div>
+            <div class="col-md-3"><select id="exec-filter-robot" class="form-select form-select-sm"><option value="">כל הרובוטים</option></select></div>
+            <div class="col-md-2">
+              <select id="exec-filter-result" class="form-select form-select-sm">
+                <option value="">כל התוצאות</option>
+                <option value="Success">Success</option>
+                <option value="Failed">Failed</option>
+                <option value="Warning">Warning</option>
+              </select>
+            </div>
+            <div class="col-md-2"><input type="date" id="exec-filter-from" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><input type="date" id="exec-filter-to" class="form-control form-control-sm" /></div>
+          </div>
+        </div>
+
+        <div class="panel-card table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Execution ID</th><th>רובוט</th><th>התחלה</th><th>סיום</th><th>משך (ש')</th><th>תוצאה</th><th>סוג תקלה</th><th>פירוט</th>
+              </tr>
+            </thead>
+            <tbody id="executions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 04: INCIDENT MANAGEMENT -->
+      <section id="view-incidents" class="view-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 mb-0">ניהול תקלות וכשלים (Incident Management)</h2>
+          <button class="btn btn-primary btn-sm" id="add-incident-btn"><i class="bi bi-plus-lg"></i> פתח תקלה</button>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">תקלות פתוחות</div><div class="kpi-val text-danger" id="inc-open-count">0</div></div></div>
+          <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">בטיפול (In Progress)</div><div class="kpi-val text-warning" id="inc-progress-count">0</div></div></div>
+          <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">MTTR ממוצע (דקות)</div><div class="kpi-val text-info" id="inc-mttr">0</div></div></div>
+        </div>
+
+        <div class="panel-card table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>מזהה</th><th>רובוט</th><th>חומרה</th><th>תיאור הכשל</th><th>סטטוס</th><th>פתרון / הערות</th><th>פעולות</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05: PERFORMANCE & SLA -->
+      <section id="view-sla" class="view-section">
+        <h2 class="h4 mb-4">מדדי ביצועים ועמידה ביעדי SLA</h2>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Success Rate</div><div class="kpi-val text-success" id="sla-success-rate">0%</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Failure Rate</div><div class="kpi-val text-danger" id="sla-failure-rate">0%</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">MTTR (דק')</div><div class="kpi-val text-info" id="sla-mttr">0</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Avg Runtime</div><div class="kpi-val" id="sla-avg-runtime">0s</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">SLA Compliance</div><div class="kpi-val text-primary" id="sla-compliance">0%</div></div></div>
+          <div class="col-6 col-md-4 col-xl-2"><div class="kpi-card"><div class="kpi-label">Availability</div><div class="kpi-val text-success" id="sla-availability">0%</div></div></div>
+        </div>
+
+        <div class="panel-card table-responsive">
+          <h6>השוואת ביצועים ועמידה ב-SLA לפי רובוט</h6>
+          <table class="table table-hover align-middle mb-0 mt-2">
+            <thead>
+              <tr>
+                <th>רובוט</th><th>הרצות</th><th>הצלחות</th><th>אחוז הצלחה</th><th>יעד SLA</th><th>עמידה ביעד</th><th>משך ממוצע</th>
+              </tr>
+            </thead>
+            <tbody id="sla-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 06: SETTINGS & BACKUP -->
+      <section id="view-settings" class="view-section">
+        <h2 class="h4 mb-4">הגדרות מערכת וגיבוי (Settings & Backup)</h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="panel-card">
+              <h6>גיבוי ושחזור נתונים (JSON / CSV)</h6>
+              <p class="text-secondary small">כל הנתונים נשמרים מקומית בדפדפן (IndexedDB). מומלץ לייצא גיבוי באופן קבוע.</p>
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <button class="btn btn-primary btn-sm" id="export-json-btn"><i class="bi bi-download"></i> ייצוא גיבוי מלא (JSON)</button>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <i class="bi bi-upload"></i> ייבוא / שחזור (JSON)
+                  <input type="file" id="import-json-input" accept=".json" hidden />
+                </label>
+                <button class="btn btn-outline-danger btn-sm" id="clear-all-btn"><i class="bi bi-trash"></i> ניקוי כל הנתונים</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="panel-card">
+              <h6>הגדרות תצוגה ושמירה</h6>
+              <div class="mb-3">
+                <label class="form-label">ערכת עיצוב</label>
+                <select id="setting-theme" class="form-select form-select-sm">
+                  <option value="dark">Dark Mode</option>
+                  <option value="light">Light Mode</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">ימי שמירת היסטוריה (Retention Days)</label>
+                <input type="number" id="setting-retention" class="form-control form-control-sm" value="180" />
+              </div>
+              <button class="btn btn-success btn-sm" id="save-settings-btn">שמור הגדרות</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal fade" id="robotModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">פרטי רובוט</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="m-robot-id" />
+          <div class="mb-2"><label class="form-label">שם רובוט *</label><input type="text" id="m-robot-name" class="form-control form-control-sm" required /></div>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label">מחלקה</label><input type="text" id="m-robot-dept" class="form-control form-control-sm" /></div>
+            <div class="col"><label class="form-label">פלטפורמה</label><select id="m-robot-platform" class="form-select form-select-sm"><option value="UiPath">UiPath</option><option value="Oxygen">Oxygen</option><option value="Other">אחר</option></select></div>
+          </div>
+          <div class="mb-2"><label class="form-label">תיאור</label><input type="text" id="m-robot-desc" class="form-control form-control-sm" /></div>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label">תדירות</label><input type="text" id="m-robot-freq" class="form-control form-control-sm" placeholder="יומי / שעתי" /></div>
+            <div class="col"><label class="form-label">זמן צפוי (שניות)</label><input type="number" id="m-robot-dur" class="form-control form-control-sm" value="300" /></div>
+            <div class="col"><label class="form-label">יעד SLA (%)</label><input type="number" id="m-robot-sla" class="form-control form-control-sm" value="98" /></div>
+          </div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="m-robot-active" checked /><label class="form-check-label" for="m-robot-active">פעיל</label></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary btn-sm" id="save-robot-btn">שמור</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="execModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">הזנת הרצה</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-2"><label class="form-label">רובוט *</label><select id="m-exec-robot" class="form-select form-select-sm"></select></div>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label">התחלה</label><input type="datetime-local" id="m-exec-start" class="form-control form-control-sm" /></div>
+            <div class="col"><label class="form-label">סיום</label><input type="datetime-local" id="m-exec-end" class="form-control form-control-sm" /></div>
+          </div>
+          <div class="mb-2"><label class="form-label">תוצאה</label><select id="m-exec-result" class="form-select form-select-sm"><option value="Success">Success</option><option value="Failed">Failed</option><option value="Warning">Warning</option></select></div>
+          <div class="mb-2"><label class="form-label">סוג תקלה (אם נכשל)</label><input type="text" id="m-exec-errtype" class="form-control form-control-sm" /></div>
+          <div class="mb-2"><label class="form-label">פירוט כשל</label><textarea id="m-exec-errdetails" class="form-control form-control-sm" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary btn-sm" id="save-exec-btn">שמור הרצה</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="incidentModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">ניהול תקלה</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="m-inc-id" />
+          <div class="mb-2"><label class="form-label">רובוט</label><select id="m-inc-robot" class="form-select form-select-sm"></select></div>
+          <div class="row g-2 mb-2">
+            <div class="col"><label class="form-label">חומרה</label><select id="m-inc-sev" class="form-select form-select-sm"><option value="Critical">Critical</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div>
+            <div class="col"><label class="form-label">סטטוס</label><select id="m-inc-status" class="form-select form-select-sm"><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Resolved">Resolved</option></select></div>
+          </div>
+          <div class="mb-2"><label class="form-label">תיאור הכשל</label><input type="text" id="m-inc-desc" class="form-control form-control-sm" /></div>
+          <div class="mb-2"><label class="form-label">הערות טיפול / פתרון</label><textarea id="m-inc-res" class="form-control form-control-sm" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary btn-sm" id="save-inc-btn">שמור תקלה</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
